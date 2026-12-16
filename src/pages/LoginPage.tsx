@@ -10,6 +10,7 @@ export function LoginPage() {
   const [password, setPassword] = useState('')
   const [mode, setMode] = useState<'login' | 'signup'>('login')
   const [error, setError] = useState<string | null>(null)
+  const [info, setInfo] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
   if (session) {
@@ -19,16 +20,24 @@ export function LoginPage() {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
+    setInfo(null)
     setLoading(true)
 
-    const { error: authError } =
-      mode === 'login'
-        ? await supabase.auth.signInWithPassword({ email, password })
-        : await supabase.auth.signUp({ email, password })
+    if (mode === 'login') {
+      const { error: authError } = await supabase.auth.signInWithPassword({ email, password })
+      setLoading(false)
+      if (authError) setError(authError.message)
+      return
+    }
 
+    const { data, error: authError } = await supabase.auth.signUp({ email, password })
     setLoading(false)
     if (authError) {
       setError(authError.message)
+      return
+    }
+    if (!data.session) {
+      setInfo('Conta criada! Verifique seu e-mail para confirmar o cadastro antes de entrar.')
     }
   }
 
@@ -60,6 +69,7 @@ export function LoginPage() {
           />
 
           {error && <p className="text-sm text-red-600">{error}</p>}
+          {info && <p className="text-sm text-green-600">{info}</p>}
 
           <button
             type="submit"
