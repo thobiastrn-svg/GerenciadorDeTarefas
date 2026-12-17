@@ -13,7 +13,7 @@ function isOverdue(dueDate: string, status: string) {
 }
 
 export function TasksPage() {
-  const { houseId, loading: houseLoading } = useHouse()
+  const { houseId, loading: houseLoading, createHouse } = useHouse()
   const { tasks, loading: tasksLoading, createTask, toggleTaskStatus } = useTasks(houseId)
   const { categories } = useCategories(houseId)
   const { members } = useMembers(houseId)
@@ -29,7 +29,7 @@ export function TasksPage() {
   }
 
   if (!houseId) {
-    return <CreateHousePage />
+    return <CreateHousePage createHouse={createHouse} />
   }
 
   async function handleSubmit(event: FormEvent) {

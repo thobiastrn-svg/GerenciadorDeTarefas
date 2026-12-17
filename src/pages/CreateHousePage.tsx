@@ -1,9 +1,10 @@
 import { type FormEvent, useState } from 'react'
 
-import { useHouse } from '../hooks/useHouse'
+interface CreateHousePageProps {
+  createHouse: (houseName: string, displayName: string) => Promise<void>
+}
 
-export function CreateHousePage() {
-  const { createHouse } = useHouse()
+export function CreateHousePage({ createHouse }: CreateHousePageProps) {
   const [houseName, setHouseName] = useState('')
   const [displayName, setDisplayName] = useState('')
   const [error, setError] = useState<string | null>(null)
