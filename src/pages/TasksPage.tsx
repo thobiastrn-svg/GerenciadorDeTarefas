@@ -6,6 +6,12 @@ import { useMembers } from '../hooks/useMembers'
 import { useTasks } from '../hooks/useTasks'
 import { CreateHousePage } from './CreateHousePage'
 
+const recurrenceLabel: Record<string, string> = {
+  daily: 'diária',
+  weekly: 'semanal',
+  monthly: 'mensal',
+}
+
 function isOverdue(dueDate: string, status: string) {
   if (status === 'done') return false
   const today = new Date().toISOString().slice(0, 10)
@@ -22,6 +28,7 @@ export function TasksPage() {
   const [dueDate, setDueDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [categoryId, setCategoryId] = useState('')
   const [assignedTo, setAssignedTo] = useState('')
+  const [recurrence, setRecurrence] = useState<'none' | 'daily' | 'weekly' | 'monthly'>('none')
   const [error, setError] = useState<string | null>(null)
 
   if (houseLoading) {
@@ -41,8 +48,10 @@ export function TasksPage() {
         dueDate,
         categoryId: categoryId || null,
         assignedTo: assignedTo || null,
+        recurrence,
       })
       setTitle('')
+      setRecurrence('none')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao criar tarefa')
     }
@@ -92,6 +101,16 @@ export function TasksPage() {
                 {member.display_name}
               </option>
             ))}
+          </select>
+          <select
+            value={recurrence}
+            onChange={(event) => setRecurrence(event.target.value as typeof recurrence)}
+            className="rounded-md border border-gray-300 px-3 py-2 text-sm outline-violet-500"
+          >
+            <option value="none">Não repete</option>
+            <option value="daily">Repete diariamente</option>
+            <option value="weekly">Repete semanalmente</option>
+            <option value="monthly">Repete mensalmente</option>
           </select>
         </div>
         {error && <p className="text-sm text-red-600">{error}</p>}
@@ -143,6 +162,11 @@ export function TasksPage() {
                     </span>
                   )}
                   {task.assignee && <span>{task.assignee.display_name}</span>}
+                  {task.recurrence_rule && (
+                    <span className="text-violet-600">
+                      ↻ {recurrenceLabel[task.recurrence_rule.frequency]}
+                    </span>
+                  )}
                   {isOverdue(task.due_date, task.status) && (
                     <span className="font-medium text-red-600">Atrasada</span>
                   )}
