@@ -10,3 +10,6 @@ port = 54322
 [studio]
 enabled = true
 port = 54323
+
+[functions.task-reminder]
+verify_jwt = false

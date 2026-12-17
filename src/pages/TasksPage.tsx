@@ -3,6 +3,7 @@ import { type FormEvent, useState } from 'react'
 import { useCategories } from '../hooks/useCategories'
 import { useHouse } from '../hooks/useHouse'
 import { useMembers } from '../hooks/useMembers'
+import { usePushNotifications } from '../hooks/usePushNotifications'
 import { useTasks } from '../hooks/useTasks'
 import { CreateHousePage } from './CreateHousePage'
 
@@ -19,10 +20,11 @@ function isOverdue(dueDate: string, status: string) {
 }
 
 export function TasksPage() {
-  const { houseId, loading: houseLoading, createHouse } = useHouse()
+  const { member, houseId, loading: houseLoading, createHouse } = useHouse()
   const { tasks, loading: tasksLoading, createTask, toggleTaskStatus } = useTasks(houseId)
   const { categories } = useCategories(houseId)
   const { members } = useMembers(houseId)
+  const push = usePushNotifications(member?.id ?? null)
 
   const [title, setTitle] = useState('')
   const [dueDate, setDueDate] = useState(() => new Date().toISOString().slice(0, 10))
@@ -59,6 +61,19 @@ export function TasksPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      {push.supported && !push.subscribed && (
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-violet-200 bg-violet-50 p-3 text-sm text-violet-900">
+          <span>Ative notificações para receber lembretes de tarefas.</span>
+          <button
+            type="button"
+            onClick={() => push.subscribe()}
+            className="shrink-0 rounded-md bg-violet-600 px-3 py-1.5 font-medium text-white hover:bg-violet-700"
+          >
+            Ativar notificações
+          </button>
+        </div>
+      )}
+
       <form
         onSubmit={handleSubmit}
         className="flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-4"
