@@ -39,19 +39,14 @@ export function useHouse() {
   async function createHouse(houseName: string, displayName: string) {
     if (!user) throw new Error('Usuário não autenticado')
 
-    const { data: house, error: houseError } = await supabase
-      .from('houses')
-      .insert({ name: houseName })
-      .select()
-      .single()
-    if (houseError) throw houseError
-
-    const { error: memberError } = await supabase.from('members').insert({
-      house_id: house.id,
-      user_id: user.id,
-      display_name: displayName,
+    // RPC: o usuário ainda não é membro da casa no momento da criação, então
+    // um insert comum + select ficaria bloqueado pela policy de SELECT.
+    // A função cria a casa e o vínculo de membro atomicamente (SECURITY DEFINER).
+    const { error } = await supabase.rpc('create_house', {
+      house_name: houseName,
+      member_display_name: displayName,
     })
-    if (memberError) throw memberError
+    if (error) throw error
 
     await refresh()
   }

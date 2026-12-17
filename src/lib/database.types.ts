@@ -4,6 +4,7 @@
 
 export type RecurrenceFrequency = 'daily' | 'weekly' | 'monthly'
 export type TaskStatus = 'pending' | 'done'
+export type Json = string | number | boolean | null | { [key: string]: Json } | Json[]
 
 export interface Database {
   public: {
@@ -215,7 +216,15 @@ export interface Database {
       }
     }
     Views: Record<string, never>
-    Functions: Record<string, never>
+    Functions: {
+      create_house: {
+        Args: {
+          house_name: string
+          member_display_name: string
+        }
+        Returns: Json
+      }
+    }
     Enums: Record<string, never>
   }
 }
