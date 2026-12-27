@@ -10,9 +10,6 @@
 // verify_jwt=false (ver config.toml): o preflight CORS (OPTIONS) do
 // navegador não envia Authorization, então a verificação é feita aqui
 // dentro em vez de na borda, senão o preflight cai com 401.
-// O JWT é validado chamando auth.getUser(token) com o token explícito
-// (em vez de depender de um header global no client), que é a forma
-// confiável recomendada pela própria Supabase dentro de Edge Functions.
 // SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY já são injetados automaticamente.
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
@@ -37,12 +34,13 @@ Deno.serve(async (req) => {
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 
-  const callerClient = createClient(supabaseUrl, anonKey)
-  const token = authHeader.replace(/^Bearer\s+/i, '')
+  const callerClient = createClient(supabaseUrl, anonKey, {
+    global: { headers: { Authorization: authHeader } },
+  })
   const {
     data: { user },
     error: userError,
-  } = await callerClient.auth.getUser(token)
+  } = await callerClient.auth.getUser()
 
   if (userError || !user) {
     console.error('delete-account: falha ao validar usuário', userError)

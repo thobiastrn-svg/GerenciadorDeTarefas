@@ -45,9 +45,25 @@ export function ProfilePage() {
   async function deleteAccount() {
     setDeleting(true)
     setDeleteError(null)
-    const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' })
+
+    // getSession() renova o token se estiver perto de expirar, evitando
+    // mandar um access_token velho/invalidado para a Edge Function.
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession()
+    const accessToken = sessionData.session?.access_token
+    if (sessionError || !accessToken) {
+      setDeleteError('Sua sessão expirou. Recarregue a página, entre de novo e tente excluir a conta uma vez mais.')
+      setDeleting(false)
+      return
+    }
+
+    const { error } = await supabase.functions.invoke('delete-account', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    })
     if (error) {
-      setDeleteError('Não foi possível excluir a conta agora. Tente novamente em instantes.')
+      setDeleteError(
+        'Não foi possível excluir a conta agora. Recarregue a página, entre de novo e tente mais uma vez.',
+      )
       setDeleting(false)
       return
     }
