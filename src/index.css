@@ -32,9 +32,25 @@
   color-scheme: light;
 }
 
+html,
 body {
   margin: 0;
+  overscroll-behavior-y: none;
+}
+
+body {
   font-family: var(--font-sans);
   background: var(--color-surface-100);
   color: var(--color-ink);
+  -webkit-tap-highlight-color: transparent;
+}
+
+#root {
+  min-height: 100dvh;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }

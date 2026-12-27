@@ -96,7 +96,7 @@ function Section({
 }
 
 export function TasksPage() {
-  const { member, houseId, loading: houseLoading, createHouse } = useHouse()
+  const { member, houseId, loading: houseLoading, createHouse, joinHouse } = useHouse()
   const { tasks, loading: tasksLoading, createTask, toggleTaskStatus } = useTasks(houseId)
   const { categories } = useCategories(houseId)
   const { members } = useMembers(houseId)
@@ -114,7 +114,7 @@ export function TasksPage() {
   }
 
   if (!houseId) {
-    return <CreateHousePage createHouse={createHouse} />
+    return <CreateHousePage createHouse={createHouse} joinHouse={joinHouse} />
   }
 
   const todayStr = today()

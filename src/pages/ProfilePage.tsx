@@ -1,3 +1,5 @@
+import { useState } from 'react'
+
 import { useAuth } from '../context/AuthContext'
 import { useHouse } from '../hooks/useHouse'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
@@ -6,9 +8,17 @@ import { supabase } from '../lib/supabase'
 
 export function ProfilePage() {
   const { user } = useAuth()
-  const { member } = useHouse()
+  const { member, houseName, inviteCode } = useHouse()
   const install = useInstallPrompt()
   const push = usePushNotifications(member?.id ?? null)
+  const [copied, setCopied] = useState(false)
+
+  async function copyCode() {
+    if (!inviteCode) return
+    await navigator.clipboard.writeText(inviteCode)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -23,6 +33,25 @@ export function ProfilePage() {
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{member?.display_name ?? 'Morador'}</p>
           <p className="truncate text-xs text-ink-muted">{user?.email}</p>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface-200 p-5 shadow-sm">
+        <h2 className="text-sm font-semibold">Família: {houseName}</h2>
+        <p className="text-sm text-ink-muted">
+          Compartilhe este código com quem mais mora na casa para que todos vejam as mesmas tarefas.
+        </p>
+        <div className="flex items-center gap-2">
+          <span className="rounded-md bg-surface-300 px-4 py-2 text-lg font-semibold tracking-widest text-ink">
+            {inviteCode ?? '------'}
+          </span>
+          <button
+            type="button"
+            onClick={copyCode}
+            className="rounded-md border border-border px-3 py-2 text-sm font-medium text-ink"
+          >
+            {copied ? 'Copiado!' : 'Copiar'}
+          </button>
         </div>
       </div>
 

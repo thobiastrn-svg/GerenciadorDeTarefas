@@ -6,6 +6,7 @@ export interface Category {
   id: string
   name: string
   color: string
+  icon: string | null
 }
 
 export function useCategories(houseId: string | null) {
@@ -22,7 +23,7 @@ export function useCategories(houseId: string | null) {
     setLoading(true)
     const { data } = await supabase
       .from('categories')
-      .select('id, name, color')
+      .select('id, name, color, icon')
       .eq('house_id', houseId)
       .order('name', { ascending: true })
 
@@ -34,12 +35,24 @@ export function useCategories(houseId: string | null) {
     refresh()
   }, [refresh])
 
-  async function createCategory(name: string, color: string) {
+  async function createCategory(name: string, color: string, icon: string | null) {
     if (!houseId) throw new Error('Casa não definida')
-    const { error } = await supabase.from('categories').insert({ house_id: houseId, name, color })
+    const { error } = await supabase.from('categories').insert({ house_id: houseId, name, color, icon })
     if (error) throw error
     await refresh()
   }
 
-  return { categories, loading, createCategory, refresh }
+  async function updateCategory(id: string, input: { name: string; color: string; icon: string | null }) {
+    const { error } = await supabase.from('categories').update(input).eq('id', id)
+    if (error) throw error
+    await refresh()
+  }
+
+  async function deleteCategory(id: string) {
+    const { error } = await supabase.from('categories').delete().eq('id', id)
+    if (error) throw error
+    await refresh()
+  }
+
+  return { categories, loading, createCategory, updateCategory, deleteCategory, refresh }
 }

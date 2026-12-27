@@ -72,7 +72,10 @@ export function BottomNav() {
   }
 
   return (
-    <div className="sticky bottom-0 flex justify-center bg-surface-100 pb-4 pt-2">
+    <div
+      className="sticky bottom-0 flex justify-center bg-surface-100 pt-2"
+      style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 16px)' }}
+    >
       <div className="flex w-[350px] max-w-[92vw] items-center justify-between rounded-t-2xl border-t border-border bg-surface-200 px-5 py-2 shadow-[0_16px_40px_rgba(23,26,33,0.14)]">
         <div className="flex flex-1 justify-around gap-3">
           <NavItem to="/" label="Hoje" icon={<HomeIcon />} />

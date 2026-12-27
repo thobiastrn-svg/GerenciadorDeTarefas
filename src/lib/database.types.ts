@@ -13,16 +13,19 @@ export interface Database {
         Row: {
           id: string
           name: string
+          invite_code: string
           created_at: string
         }
         Insert: {
           id?: string
           name: string
+          invite_code?: string
           created_at?: string
         }
         Update: {
           id?: string
           name?: string
+          invite_code?: string
           created_at?: string
         }
         Relationships: []
@@ -64,6 +67,7 @@ export interface Database {
           house_id: string
           name: string
           color: string
+          icon: string | null
           created_at: string
         }
         Insert: {
@@ -71,6 +75,7 @@ export interface Database {
           house_id: string
           name: string
           color?: string
+          icon?: string | null
           created_at?: string
         }
         Update: {
@@ -78,6 +83,7 @@ export interface Database {
           house_id?: string
           name?: string
           color?: string
+          icon?: string | null
           created_at?: string
         }
         Relationships: [
@@ -254,6 +260,13 @@ export interface Database {
       create_house: {
         Args: {
           house_name: string
+          member_display_name: string
+        }
+        Returns: Json
+      }
+      join_house: {
+        Args: {
+          invite_code: string
           member_display_name: string
         }
         Returns: Json
