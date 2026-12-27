@@ -26,6 +26,20 @@ function GridIcon() {
   )
 }
 
+function ListIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
 function UserIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -76,8 +90,8 @@ export function BottomNav() {
       className="sticky bottom-0 flex justify-center bg-surface-100 pt-2"
       style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 16px)' }}
     >
-      <div className="flex w-[350px] max-w-[92vw] items-center justify-between rounded-t-2xl border-t border-border bg-surface-200 px-5 py-2 shadow-[0_16px_40px_rgba(23,26,33,0.14)]">
-        <div className="flex flex-1 justify-around gap-3">
+      <div className="flex w-[390px] max-w-[96vw] items-center justify-between rounded-t-2xl border-t border-border bg-surface-200 px-3 py-2 shadow-[0_16px_40px_rgba(23,26,33,0.14)]">
+        <div className="flex flex-1 justify-around gap-1">
           <NavItem to="/" label="Hoje" icon={<HomeIcon />} />
           <NavItem to="/categorias" label="Categorias" icon={<GridIcon />} />
         </div>
@@ -85,11 +99,12 @@ export function BottomNav() {
           type="button"
           onClick={handleAddTask}
           aria-label="Nova tarefa"
-          className="mx-4 flex h-12 w-12 -translate-y-2.5 items-center justify-center rounded-full bg-brand-500 text-on-brand shadow-[0_6px_16px_rgba(23,26,33,0.08)]"
+          className="mx-3 flex h-12 w-12 shrink-0 -translate-y-2.5 items-center justify-center rounded-full bg-brand-500 text-on-brand shadow-[0_6px_16px_rgba(23,26,33,0.08)]"
         >
           <PlusIcon />
         </button>
-        <div className="flex flex-1 justify-around gap-3">
+        <div className="flex flex-1 justify-around gap-1">
+          <NavItem to="/tarefas" label="Tarefas" icon={<ListIcon />} />
           <NavItem to="/perfil" label="Perfil" icon={<UserIcon />} />
         </div>
       </div>

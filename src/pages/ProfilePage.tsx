@@ -12,6 +12,10 @@ export function ProfilePage() {
   const install = useInstallPrompt()
   const push = usePushNotifications(member?.id ?? null)
   const [copied, setCopied] = useState(false)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [deleteConfirmText, setDeleteConfirmText] = useState('')
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   const inviteLink = inviteCode ? `${window.location.origin}${import.meta.env.BASE_URL}entrar/${inviteCode}` : null
 
@@ -36,6 +40,18 @@ export function ProfilePage() {
     await navigator.clipboard.writeText(text)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
+  }
+
+  async function deleteAccount() {
+    setDeleting(true)
+    setDeleteError(null)
+    const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' })
+    if (error) {
+      setDeleteError('Não foi possível excluir a conta agora. Tente novamente em instantes.')
+      setDeleting(false)
+      return
+    }
+    await supabase.auth.signOut()
   }
 
   return (
@@ -138,6 +154,54 @@ export function ProfilePage() {
       >
         Sair
       </button>
+
+      {!showDeleteConfirm ? (
+        <button
+          type="button"
+          onClick={() => setShowDeleteConfirm(true)}
+          className="self-start text-sm font-medium text-negative-500"
+        >
+          Excluir conta
+        </button>
+      ) : (
+        <div className="flex flex-col gap-3 rounded-2xl border border-negative-500 bg-negative-100 p-5">
+          <h2 className="text-sm font-semibold text-negative-500">Excluir conta</h2>
+          <p className="text-sm text-ink-muted">
+            Isso apaga sua conta e seu acesso ao app. Se você for o único morador da casa "{houseName}", a casa, as
+            categorias e as tarefas dela são apagadas junto. Essa ação não pode ser desfeita.
+          </p>
+          <p className="text-sm text-ink-muted">
+            Para confirmar, digite <strong>EXCLUIR</strong> abaixo.
+          </p>
+          <input
+            value={deleteConfirmText}
+            onChange={(event) => setDeleteConfirmText(event.target.value)}
+            className="rounded-md border border-border px-3 py-2 text-sm outline-border-strong"
+          />
+          {deleteError && <p className="text-sm text-negative-500">{deleteError}</p>}
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={deleteConfirmText !== 'EXCLUIR' || deleting}
+              onClick={deleteAccount}
+              className="flex-1 rounded-md bg-negative-500 px-4 py-2 text-sm font-semibold text-on-brand disabled:opacity-50"
+            >
+              {deleting ? 'Excluindo...' : 'Excluir definitivamente'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowDeleteConfirm(false)
+                setDeleteConfirmText('')
+                setDeleteError(null)
+              }}
+              className="rounded-md border border-border px-4 py-2 text-sm font-medium text-ink"
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

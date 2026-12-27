@@ -2,97 +2,16 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { AddTaskSheet } from '../components/AddTaskSheet'
+import { TaskSection } from '../components/TaskRow'
 import { useCategories } from '../hooks/useCategories'
 import { useHouse } from '../hooks/useHouse'
 import { useMembers } from '../hooks/useMembers'
 import { usePushNotifications } from '../hooks/usePushNotifications'
-import { useTasks, type TaskWithRelations } from '../hooks/useTasks'
+import { useTasks } from '../hooks/useTasks'
 import { CreateHousePage } from './CreateHousePage'
-
-const recurrenceLabel: Record<string, string> = {
-  daily: 'diária',
-  weekly: 'semanal',
-  monthly: 'mensal',
-}
 
 function today() {
   return new Date().toISOString().slice(0, 10)
-}
-
-function formatDate(dateStr: string) {
-  const [, month, day] = dateStr.split('-')
-  return `${day}/${month}`
-}
-
-function CheckIcon() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M20 6 9 17l-5-5" stroke="var(--color-on-brand)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-function TaskRow({ task, onToggle }: { task: TaskWithRelations; onToggle: (status: 'pending' | 'done') => void }) {
-  const done = task.status === 'done'
-  return (
-    <div className="flex items-center gap-3 border-b border-border py-3 last:border-b-0">
-      <button
-        type="button"
-        onClick={() => onToggle(done ? 'pending' : 'done')}
-        aria-label={done ? 'Reabrir tarefa' : 'Concluir tarefa'}
-        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${
-          done ? 'border-brand-500 bg-brand-500' : 'border-border-strong bg-surface-200'
-        }`}
-      >
-        {done && <CheckIcon />}
-      </button>
-      <div className="min-w-0 flex-1">
-        <p className={`text-sm ${done ? 'text-ink-muted line-through' : 'text-ink'}`}>{task.title}</p>
-        <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-          <span>{formatDate(task.due_date)}</span>
-          {task.recurrence_rule && <span className="text-brand-500">↻ {recurrenceLabel[task.recurrence_rule.frequency]}</span>}
-        </div>
-      </div>
-      {task.category && (
-        <span
-          className="shrink-0 rounded-full px-2 py-0.5 text-xs font-medium uppercase tracking-wide"
-          style={{ backgroundColor: `${task.category.color}22`, color: task.category.color }}
-        >
-          {task.category.name}
-        </span>
-      )}
-      {task.assignee && (
-        <div
-          className="flex h-5.5 w-5.5 shrink-0 items-center justify-center rounded-full bg-brand-500 text-[10px] font-semibold text-on-brand"
-          title={task.assignee.display_name}
-        >
-          {task.assignee.display_name.slice(0, 2).toUpperCase()}
-        </div>
-      )}
-    </div>
-  )
-}
-
-function Section({
-  label,
-  tasks,
-  onToggle,
-}: {
-  label: string
-  tasks: TaskWithRelations[]
-  onToggle: (id: string, status: 'pending' | 'done') => void
-}) {
-  if (tasks.length === 0) return null
-  return (
-    <div className="flex flex-col gap-2">
-      <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">{label}</p>
-      <div className="rounded-2xl border border-border bg-surface-200 px-4 shadow-sm">
-        {tasks.map((task) => (
-          <TaskRow key={task.id} task={task} onToggle={(status) => onToggle(task.id, status)} />
-        ))}
-      </div>
-    </div>
-  )
 }
 
 export function TasksPage() {
@@ -187,9 +106,9 @@ export function TasksPage() {
         <p className="text-ink-muted">Nenhuma tarefa ainda. Toque em + para adicionar.</p>
       )}
 
-      <Section label="Atrasadas" tasks={overdueTasks} onToggle={toggleTaskStatus} />
-      <Section label="Hoje" tasks={todayTasks} onToggle={toggleTaskStatus} />
-      <Section label="Próximas" tasks={upcomingTasks} onToggle={toggleTaskStatus} />
+      <TaskSection label="Atrasadas" tasks={overdueTasks} onToggle={toggleTaskStatus} />
+      <TaskSection label="Hoje" tasks={todayTasks} onToggle={toggleTaskStatus} />
+      <TaskSection label="Próximas" tasks={upcomingTasks} onToggle={toggleTaskStatus} />
 
       <AddTaskSheet open={addOpen} onClose={closeAdd} categories={categories} members={members} createTask={createTask} />
     </div>
