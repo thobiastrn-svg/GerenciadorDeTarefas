@@ -6,6 +6,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Gerenciador de Tarefas Domésticas</title>
     <meta name="theme-color" content="#7c3aed" />
+    <script>
+      // Complemento do public/404.html: restaura a rota original (se houver)
+      // antes do React Router montar, via history API (sem recarregar).
+      var redirect = sessionStorage.getItem('spa-redirect')
+      if (redirect) {
+        sessionStorage.removeItem('spa-redirect')
+        var base = '/GerenciadorDeTarefas'
+        if (redirect !== base + '/' && redirect !== location.pathname) {
+          history.replaceState(null, '', redirect)
+        }
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Gerenciador de Tarefas Domésticas</title>
+    <script>
+      // GitHub Pages serve arquivos estáticos, então uma rota do React Router
+      // acessada direto (ou recarregada) cai aqui. Guarda o caminho pedido e
+      // redireciona para a raiz do app, que restaura a rota ao carregar.
+      var base = '/GerenciadorDeTarefas/'
+      sessionStorage.setItem('spa-redirect', location.pathname + location.search + location.hash)
+      location.replace(base)
+    </script>
+  </head>
+  <body></body>
+</html>
