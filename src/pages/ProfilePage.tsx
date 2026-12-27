@@ -86,8 +86,14 @@ export function ProfilePage() {
       method: 'POST',
       headers: { Authorization: `Bearer ${accessToken}` },
     })
-    if (error || !data || data.sent === 0) {
-      setTestPushResult('Não chegou nenhuma notificação. Confira se seu navegador/sistema permite notificações para este site.')
+    if (error) {
+      setTestPushResult('Não foi possível enviar o teste agora. Tente de novo em instantes.')
+    } else if (!data || (data.sent === 0 && data.failed === 0)) {
+      setTestPushResult(
+        'Nenhuma inscrição de notificação encontrada para este dispositivo. Desative e ative as notificações de novo abaixo.',
+      )
+    } else if (data.sent === 0 && data.failed > 0) {
+      setTestPushResult('A inscrição deste dispositivo expirou. Desative e ative as notificações de novo abaixo.')
     } else {
       setTestPushResult('Notificação enviada! Se não aparecer em alguns segundos, confira as permissões de notificação do navegador/sistema.')
     }
@@ -174,14 +180,26 @@ export function ProfilePage() {
         ) : push.subscribed ? (
           <>
             <p className="text-sm text-ink-muted">Notificações ativadas neste dispositivo.</p>
-            <button
-              type="button"
-              disabled={testingPush}
-              onClick={sendTestPush}
-              className="self-start rounded-md border border-border px-4 py-2 text-sm font-medium text-ink disabled:opacity-60"
-            >
-              {testingPush ? 'Enviando...' : 'Enviar notificação de teste'}
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={testingPush}
+                onClick={sendTestPush}
+                className="rounded-md border border-border px-4 py-2 text-sm font-medium text-ink disabled:opacity-60"
+              >
+                {testingPush ? 'Enviando...' : 'Enviar notificação de teste'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  push.unsubscribe()
+                  setTestPushResult(null)
+                }}
+                className="rounded-md px-4 py-2 text-sm font-medium text-ink-muted"
+              >
+                Desativar
+              </button>
+            </div>
             {testPushResult && <p className="text-xs text-ink-muted">{testPushResult}</p>}
           </>
         ) : (
