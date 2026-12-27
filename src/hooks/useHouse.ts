@@ -14,6 +14,7 @@ export function useHouse() {
   const [member, setMember] = useState<Member | null>(null)
   const [houseName, setHouseName] = useState<string | null>(null)
   const [inviteCode, setInviteCode] = useState<string | null>(null)
+  const [notificationHour, setNotificationHour] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
 
   const refresh = useCallback(async () => {
@@ -21,6 +22,7 @@ export function useHouse() {
       setMember(null)
       setHouseName(null)
       setInviteCode(null)
+      setNotificationHour(null)
       setLoading(false)
       return
     }
@@ -28,13 +30,17 @@ export function useHouse() {
     setLoading(true)
     const { data } = await supabase
       .from('members')
-      .select('id, house_id, display_name, house:houses(name, invite_code)')
+      .select('id, house_id, display_name, house:houses(name, invite_code, notification_hour)')
       .eq('user_id', user.id)
       .maybeSingle()
 
+    type HouseInfo = { name: string; invite_code: string; notification_hour: number } | null
+    const house = (data?.house as HouseInfo) ?? null
+
     setMember(data ? { id: data.id, house_id: data.house_id, display_name: data.display_name } : null)
-    setHouseName((data?.house as { name: string } | null)?.name ?? null)
-    setInviteCode((data?.house as { invite_code: string } | null)?.invite_code ?? null)
+    setHouseName(house?.name ?? null)
+    setInviteCode(house?.invite_code ?? null)
+    setNotificationHour(house?.notification_hour ?? null)
     setLoading(false)
   }, [user])
 
@@ -69,14 +75,23 @@ export function useHouse() {
     await refresh()
   }
 
+  async function updateNotificationHour(hour: number) {
+    if (!member) throw new Error('Casa não definida')
+    const { error } = await supabase.from('houses').update({ notification_hour: hour }).eq('id', member.house_id)
+    if (error) throw error
+    setNotificationHour(hour)
+  }
+
   return {
     member,
     houseId: member?.house_id ?? null,
     houseName,
     inviteCode,
+    notificationHour,
     loading,
     createHouse,
     joinHouse,
+    updateNotificationHour,
     refresh,
   }
 }

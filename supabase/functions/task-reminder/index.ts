@@ -1,7 +1,10 @@
-// Edge Function disparada diariamente pelo pg_cron (ver migração
-// 00000000000015_task_reminder_cron.sql). Busca tarefas pendentes que
-// vencem hoje ou já venceram e envia um lembrete via Web Push para cada
-// morador responsável que tenha inscrição push cadastrada.
+// Edge Function disparada a cada hora pelo pg_cron (ver migração
+// 00000000000022_task_reminder_hourly_cron.sql). A cada chamada, decide
+// quais casas devem receber lembrete agora com base no notification_hour
+// configurável de cada casa (ver migração
+// 00000000000021_house_notification_hour.sql) e manda um lembrete via Web
+// Push pra cada morador responsável por uma tarefa pendente que vence hoje
+// ou já venceu.
 //
 // Segredos necessários (Project Settings > Edge Functions > Secrets):
 //   CRON_SECRET          mesmo valor cadastrado no Vault (task_reminder_cron_secret)
@@ -11,6 +14,9 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import webpush from 'npm:web-push@3'
+
+// Brasil não tem mais horário de verão desde 2019: offset fixo de -3h.
+const BRT_OFFSET_HOURS = -3
 
 Deno.serve(async (req) => {
   const cronSecret = Deno.env.get('CRON_SECRET')
@@ -30,11 +36,30 @@ Deno.serve(async (req) => {
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
   )
 
-  const today = new Date().toISOString().slice(0, 10)
+  const now = new Date()
+  const brtHour = (now.getUTCHours() + BRT_OFFSET_HOURS + 24) % 24
+  const today = new Date(now.getTime() + BRT_OFFSET_HOURS * 3600 * 1000).toISOString().slice(0, 10)
+
+  const { data: houses, error: housesError } = await supabase
+    .from('houses')
+    .select('id')
+    .eq('notification_hour', brtHour)
+
+  if (housesError) {
+    return new Response(JSON.stringify({ error: housesError.message }), { status: 500 })
+  }
+
+  const houseIds = (houses ?? []).map((h) => h.id)
+  if (houseIds.length === 0) {
+    return new Response(JSON.stringify({ housesAtThisHour: 0, tasksChecked: 0, sent: 0, failed: 0 }), {
+      headers: { 'Content-Type': 'application/json' },
+    })
+  }
 
   const { data: tasks, error: tasksError } = await supabase
     .from('tasks')
     .select('id, title, due_date, assigned_to')
+    .in('house_id', houseIds)
     .eq('status', 'pending')
     .lte('due_date', today)
     .not('assigned_to', 'is', null)
@@ -78,7 +103,8 @@ Deno.serve(async (req) => {
     }
   }
 
-  return new Response(JSON.stringify({ tasksChecked: tasks?.length ?? 0, sent, failed }), {
-    headers: { 'Content-Type': 'application/json' },
-  })
+  return new Response(
+    JSON.stringify({ housesAtThisHour: houseIds.length, tasksChecked: tasks?.length ?? 0, sent, failed }),
+    { headers: { 'Content-Type': 'application/json' } },
+  )
 })

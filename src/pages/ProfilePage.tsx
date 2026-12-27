@@ -8,12 +8,13 @@ import { supabase } from '../lib/supabase'
 
 export function ProfilePage() {
   const { user } = useAuth()
-  const { member, houseName, inviteCode } = useHouse()
+  const { member, houseName, inviteCode, notificationHour, updateNotificationHour } = useHouse()
   const install = useInstallPrompt()
   const push = usePushNotifications(member?.id ?? null)
   const [copied, setCopied] = useState(false)
   const [testingPush, setTestingPush] = useState(false)
   const [testPushResult, setTestPushResult] = useState<string | null>(null)
+  const [savingHour, setSavingHour] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [deleteConfirmText, setDeleteConfirmText] = useState('')
   const [deleting, setDeleting] = useState(false)
@@ -175,6 +176,38 @@ export function ProfilePage() {
 
       <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface-200 p-5 shadow-sm">
         <h2 className="text-sm font-semibold">Notificações</h2>
+
+        {notificationHour !== null && (
+          <div className="flex items-center justify-between gap-3">
+            <label htmlFor="notification-hour" className="text-sm text-ink-muted">
+              Horário do lembrete diário
+            </label>
+            <select
+              id="notification-hour"
+              value={notificationHour}
+              disabled={savingHour}
+              onChange={async (event) => {
+                setSavingHour(true)
+                try {
+                  await updateNotificationHour(Number(event.target.value))
+                } finally {
+                  setSavingHour(false)
+                }
+              }}
+              className="rounded-md border border-border bg-surface-200 px-3 py-2 text-sm"
+            >
+              {Array.from({ length: 24 }, (_, hour) => (
+                <option key={hour} value={hour}>
+                  {String(hour).padStart(2, '0')}:00
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        <p className="-mt-1 text-xs text-ink-muted">
+          Vale para todos os moradores da casa: quem tiver tarefa atrasada ou pra hoje recebe o lembrete nesse horário.
+        </p>
+
         {!push.supported ? (
           <p className="text-sm text-ink-muted">Este navegador não suporta notificações push.</p>
         ) : push.subscribed ? (

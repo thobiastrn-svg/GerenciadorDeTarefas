@@ -1,7 +1,8 @@
 // Edge Function chamada pelo app (Perfil > Ativar notificações > botão de
 // teste) para mandar uma notificação push imediata para o próprio usuário,
-// sem depender do cron diário do task-reminder. Serve só para confirmar que
-// a inscrição push do aparelho está funcionando de ponta a ponta.
+// sem depender do cron do task-reminder. Se o morador tiver uma tarefa
+// pendente atrasada/pra hoje, manda o teste com o título real dela (mesmo
+// formato do lembrete de verdade); senão, manda uma mensagem genérica.
 //
 // Precisa do cabeçalho Authorization com o JWT do próprio usuário.
 // verify_jwt=false (ver config.toml): o preflight CORS (OPTIONS) do
@@ -81,10 +82,29 @@ Deno.serve(async (req) => {
     return new Response(subsError.message, { status: 500, headers: corsHeaders })
   }
 
-  const payload = JSON.stringify({
-    title: 'Notificação de teste',
-    body: 'Se você está vendo isso, as notificações estão funcionando! 🎉',
-  })
+  // Usa o mesmo formato de mensagem do lembrete real (task-reminder): se o
+  // morador tiver uma tarefa pendente atrasada/pra hoje, o teste mostra
+  // exatamente como aquela notificação chegaria.
+  const today = new Date().toISOString().slice(0, 10)
+  const { data: dueTask } = await admin
+    .from('tasks')
+    .select('title, due_date')
+    .in('assigned_to', memberIds)
+    .eq('status', 'pending')
+    .lte('due_date', today)
+    .order('due_date', { ascending: true })
+    .limit(1)
+    .maybeSingle()
+
+  const payload = dueTask
+    ? JSON.stringify({
+        title: dueTask.due_date < today ? 'Tarefa atrasada' : 'Tarefa para hoje',
+        body: dueTask.title,
+      })
+    : JSON.stringify({
+        title: 'Notificação de teste',
+        body: 'Você não tem tarefas atrasadas ou pra hoje agora, mas se está vendo isso, as notificações estão funcionando! 🎉',
+      })
 
   let sent = 0
   let failed = 0
