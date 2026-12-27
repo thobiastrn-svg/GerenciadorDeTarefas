@@ -13,9 +13,27 @@ export function ProfilePage() {
   const push = usePushNotifications(member?.id ?? null)
   const [copied, setCopied] = useState(false)
 
+  const inviteLink = inviteCode ? `${window.location.origin}${import.meta.env.BASE_URL}entrar/${inviteCode}` : null
+
   async function copyCode() {
     if (!inviteCode) return
     await navigator.clipboard.writeText(inviteCode)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
+  async function shareInvite() {
+    if (!inviteLink) return
+    const text = `Entra na nossa família "${houseName}" no app de tarefas! Abre este link e já cai certinho: ${inviteLink}\n\nSe pedir o código, é: ${inviteCode}`
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Convite para a família', text, url: inviteLink })
+      } catch {
+        // usuário cancelou o compartilhamento, sem problema
+      }
+      return
+    }
+    await navigator.clipboard.writeText(text)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
@@ -39,7 +57,7 @@ export function ProfilePage() {
       <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface-200 p-5 shadow-sm">
         <h2 className="text-sm font-semibold">Família: {houseName}</h2>
         <p className="text-sm text-ink-muted">
-          Compartilhe este código com quem mais mora na casa para que todos vejam as mesmas tarefas.
+          Compartilhe o convite com quem mais mora na casa para que todos vejam as mesmas tarefas.
         </p>
         <div className="flex items-center gap-2">
           <span className="rounded-md bg-surface-300 px-4 py-2 text-lg font-semibold tracking-widest text-ink">
@@ -50,9 +68,19 @@ export function ProfilePage() {
             onClick={copyCode}
             className="rounded-md border border-border px-3 py-2 text-sm font-medium text-ink"
           >
-            {copied ? 'Copiado!' : 'Copiar'}
+            {copied ? 'Copiado!' : 'Copiar código'}
           </button>
         </div>
+        <button
+          type="button"
+          onClick={shareInvite}
+          className="self-start rounded-md bg-brand-500 px-4 py-2 text-sm font-medium text-on-brand"
+        >
+          Compartilhar convite
+        </button>
+        <p className="text-xs text-ink-muted">
+          Quem abrir o link entra direto na família (criando conta se ainda não tiver).
+        </p>
       </div>
 
       <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface-200 p-5 shadow-sm">

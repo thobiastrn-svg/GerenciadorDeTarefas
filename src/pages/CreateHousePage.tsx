@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useEffect, useState } from 'react'
 
 interface CreateHousePageProps {
   createHouse: (houseName: string, displayName: string) => Promise<void>
@@ -6,12 +6,17 @@ interface CreateHousePageProps {
 }
 
 export function CreateHousePage({ createHouse, joinHouse }: CreateHousePageProps) {
-  const [mode, setMode] = useState<'create' | 'join'>('create')
+  const pendingCode = sessionStorage.getItem('pending-invite-code')
+  const [mode, setMode] = useState<'create' | 'join'>(pendingCode ? 'join' : 'create')
   const [houseName, setHouseName] = useState('')
-  const [inviteCode, setInviteCode] = useState('')
+  const [inviteCode, setInviteCode] = useState(pendingCode ?? '')
   const [displayName, setDisplayName] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    if (pendingCode) sessionStorage.removeItem('pending-invite-code')
+  }, [pendingCode])
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
