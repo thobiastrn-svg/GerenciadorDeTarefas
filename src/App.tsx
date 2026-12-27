@@ -5,6 +5,7 @@ import { ProtectedRoute } from './components/ProtectedRoute'
 import { AuthProvider } from './context/AuthContext'
 import { CategoriesPage } from './pages/CategoriesPage'
 import { LoginPage } from './pages/LoginPage'
+import { ProfilePage } from './pages/ProfilePage'
 import { TasksPage } from './pages/TasksPage'
 
 export function App() {
@@ -21,6 +22,7 @@ export function App() {
         >
           <Route path="/" element={<TasksPage />} />
           <Route path="/categorias" element={<CategoriesPage />} />
+          <Route path="/perfil" element={<ProfilePage />} />
         </Route>
       </Routes>
     </AuthProvider>

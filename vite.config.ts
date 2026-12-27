@@ -29,7 +29,7 @@ export default defineConfig({
         start_url: base,
         scope: base,
         display: 'standalone',
-        theme_color: '#7c3aed',
+        theme_color: '#2f5bff',
         background_color: '#ffffff',
         icons: [
           {

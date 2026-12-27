@@ -1,0 +1,179 @@
+import { type FormEvent, useState } from 'react'
+
+import type { Category } from '../hooks/useCategories'
+import type { HouseMember } from '../hooks/useMembers'
+
+interface AddTaskSheetProps {
+  open: boolean
+  onClose: () => void
+  categories: Category[]
+  members: HouseMember[]
+  createTask: (input: {
+    title: string
+    dueDate: string
+    categoryId: string | null
+    assignedTo: string | null
+    recurrence: 'none' | 'daily' | 'weekly' | 'monthly'
+  }) => Promise<void>
+}
+
+const recurrenceOptions: { id: 'none' | 'daily' | 'weekly' | 'monthly'; label: string }[] = [
+  { id: 'none', label: 'Não repete' },
+  { id: 'daily', label: 'Diária' },
+  { id: 'weekly', label: 'Semanal' },
+  { id: 'monthly', label: 'Mensal' },
+]
+
+export function AddTaskSheet({ open, onClose, categories, members, createTask }: AddTaskSheetProps) {
+  const [title, setTitle] = useState('')
+  const [dueDate, setDueDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [categoryId, setCategoryId] = useState<string | null>(null)
+  const [assignedTo, setAssignedTo] = useState<string | null>(null)
+  const [recurrence, setRecurrence] = useState<'none' | 'daily' | 'weekly' | 'monthly'>('none')
+  const [error, setError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+
+  if (!open) return null
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    setError(null)
+    setSubmitting(true)
+    try {
+      await createTask({ title, dueDate, categoryId, assignedTo, recurrence })
+      setTitle('')
+      setCategoryId(null)
+      setAssignedTo(null)
+      setRecurrence('none')
+      onClose()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao criar tarefa')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-ink/40" onClick={onClose}>
+      <div
+        className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-surface-200 p-5 shadow-[0_16px_40px_rgba(23,26,33,0.14)]"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="mb-5 flex items-center justify-between">
+          <h2 className="text-lg font-semibold">Nova tarefa</h2>
+          <button type="button" onClick={onClose} aria-label="Fechar" className="text-ink-muted">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+          <div className="flex flex-col gap-1">
+            <label htmlFor="task-title" className="text-sm text-ink-muted">
+              O que precisa ser feito?
+            </label>
+            <input
+              id="task-title"
+              required
+              placeholder="Ex: Lavar a louça"
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              className="rounded-md border border-border bg-surface-200 px-3 py-2 text-sm outline-border-strong"
+            />
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label htmlFor="task-date" className="text-sm text-ink-muted">
+              Data
+            </label>
+            <input
+              id="task-date"
+              type="date"
+              value={dueDate}
+              onChange={(event) => setDueDate(event.target.value)}
+              className="rounded-md border border-border bg-surface-200 px-3 py-2 text-sm outline-border-strong"
+            />
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <span className="text-sm text-ink-muted">Categoria</span>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setCategoryId(null)}
+                className={`rounded-full border px-3 py-1 text-sm ${
+                  categoryId === null ? 'border-transparent bg-surface-300 font-semibold' : 'border-border text-ink-muted'
+                }`}
+              >
+                Sem categoria
+              </button>
+              {categories.map((category) => (
+                <button
+                  key={category.id}
+                  type="button"
+                  onClick={() => setCategoryId(category.id)}
+                  className="rounded-full border px-3 py-1 text-sm"
+                  style={
+                    categoryId === category.id
+                      ? { backgroundColor: `${category.color}22`, color: category.color, borderColor: 'transparent', fontWeight: 600 }
+                      : { borderColor: 'var(--color-border)', color: 'var(--color-ink-muted)' }
+                  }
+                >
+                  {category.name}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <span className="text-sm text-ink-muted">Responsável</span>
+            <div className="flex gap-3">
+              {members.map((member) => (
+                <button
+                  key={member.id}
+                  type="button"
+                  onClick={() => setAssignedTo(assignedTo === member.id ? null : member.id)}
+                  title={member.display_name}
+                  className={`flex h-9 w-9 items-center justify-center rounded-full bg-brand-500 text-xs font-semibold text-on-brand ${
+                    assignedTo === member.id ? 'ring-2 ring-brand-500 ring-offset-2' : ''
+                  }`}
+                >
+                  {member.display_name.slice(0, 2).toUpperCase()}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <span className="text-sm text-ink-muted">Repetição</span>
+            <div className="flex rounded-md bg-surface-300 p-0.5">
+              {recurrenceOptions.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => setRecurrence(option.id)}
+                  className={`flex-1 rounded-sm px-1 py-2 text-xs font-semibold ${
+                    recurrence === option.id ? 'bg-surface-200 text-ink shadow-sm' : 'text-ink-muted'
+                  }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {error && <p className="text-sm text-negative-500">{error}</p>}
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="rounded-md bg-brand-500 py-3 text-sm font-semibold text-on-brand disabled:opacity-60"
+          >
+            {submitting ? 'Adicionando...' : 'Adicionar tarefa'}
+          </button>
+        </form>
+      </div>
+    </div>
+  )
+}

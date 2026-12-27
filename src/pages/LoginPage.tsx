@@ -42,12 +42,44 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
-      <div className="w-full max-w-sm rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-        <h1 className="mb-1 text-xl font-semibold text-gray-900">Tarefas da Casa</h1>
-        <p className="mb-6 text-sm text-gray-500">
-          {mode === 'login' ? 'Entre com sua conta' : 'Crie sua conta'}
-        </p>
+    <div className="flex min-h-screen flex-col items-center justify-center gap-8 bg-surface-100 px-6">
+      <div className="flex flex-col items-center gap-4">
+        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-500">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M3 10.5 12 4l9 6.5" stroke="var(--color-on-brand)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M5 9.5V20h14V9.5" stroke="var(--color-on-brand)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M9.5 14.5l2 2 4-4.5" stroke="var(--color-on-brand)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
+        <div className="text-center">
+          <h1 className="text-2xl" style={{ fontFamily: 'var(--font-sans)', fontWeight: 650 }}>
+            Tarefas da Casa
+          </h1>
+          <p className="mt-1 text-sm text-ink-muted">{mode === 'login' ? 'Entre com sua conta' : 'Crie sua conta'}</p>
+        </div>
+      </div>
+
+      <div className="flex w-full max-w-sm flex-col gap-5">
+        <div className="flex rounded-full bg-surface-300 p-1">
+          <button
+            type="button"
+            onClick={() => setMode('login')}
+            className={`flex-1 rounded-full py-2 text-sm font-semibold ${
+              mode === 'login' ? 'bg-surface-200 text-ink shadow-sm' : 'text-ink-muted'
+            }`}
+          >
+            Entrar
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('signup')}
+            className={`flex-1 rounded-full py-2 text-sm font-semibold ${
+              mode === 'signup' ? 'bg-surface-200 text-ink shadow-sm' : 'text-ink-muted'
+            }`}
+          >
+            Criar conta
+          </button>
+        </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           <input
@@ -56,7 +88,7 @@ export function LoginPage() {
             placeholder="E-mail"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            className="rounded-md border border-gray-300 px-3 py-2 text-sm outline-violet-500"
+            className="rounded-md border border-border bg-surface-200 px-3 py-2 text-sm outline-border-strong"
           />
           <input
             type="password"
@@ -65,29 +97,23 @@ export function LoginPage() {
             placeholder="Senha"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            className="rounded-md border border-gray-300 px-3 py-2 text-sm outline-violet-500"
+            className="rounded-md border border-border bg-surface-200 px-3 py-2 text-sm outline-border-strong"
           />
 
-          {error && <p className="text-sm text-red-600">{error}</p>}
-          {info && <p className="text-sm text-green-600">{info}</p>}
+          {error && <p className="text-sm text-negative-500">{error}</p>}
+          {info && <p className="text-sm text-positive-500">{info}</p>}
 
           <button
             type="submit"
             disabled={loading}
-            className="mt-2 rounded-md bg-violet-600 px-3 py-2 text-sm font-medium text-white hover:bg-violet-700 disabled:opacity-60"
+            className="mt-2 rounded-md bg-brand-500 px-3 py-2 text-sm font-semibold text-on-brand disabled:opacity-60"
           >
             {loading ? 'Enviando...' : mode === 'login' ? 'Entrar' : 'Criar conta'}
           </button>
         </form>
-
-        <button
-          type="button"
-          onClick={() => setMode(mode === 'login' ? 'signup' : 'login')}
-          className="mt-4 text-sm text-violet-700 hover:underline"
-        >
-          {mode === 'login' ? 'Não tem conta? Criar uma' : 'Já tem conta? Entrar'}
-        </button>
       </div>
+
+      <p className="text-center text-sm text-ink-muted">Organize as tarefas da casa entre os moradores</p>
     </div>
   )
 }

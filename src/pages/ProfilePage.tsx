@@ -1,0 +1,86 @@
+import { useAuth } from '../context/AuthContext'
+import { useHouse } from '../hooks/useHouse'
+import { useInstallPrompt } from '../hooks/useInstallPrompt'
+import { usePushNotifications } from '../hooks/usePushNotifications'
+import { supabase } from '../lib/supabase'
+
+export function ProfilePage() {
+  const { user } = useAuth()
+  const { member } = useHouse()
+  const install = useInstallPrompt()
+  const push = usePushNotifications(member?.id ?? null)
+
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 className="text-2xl" style={{ fontFamily: 'var(--font-sans)', fontWeight: 650 }}>
+        Perfil
+      </h1>
+
+      <div className="flex items-center gap-4 rounded-2xl border border-border bg-surface-200 p-5 shadow-sm">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-500 text-sm font-semibold text-on-brand">
+          {(member?.display_name ?? user?.email ?? '?').slice(0, 2).toUpperCase()}
+        </div>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold">{member?.display_name ?? 'Morador'}</p>
+          <p className="truncate text-xs text-ink-muted">{user?.email}</p>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface-200 p-5 shadow-sm">
+        <h2 className="text-sm font-semibold">Instalar o app</h2>
+        {install.installed ? (
+          <p className="text-sm text-ink-muted">O app já está instalado neste dispositivo.</p>
+        ) : install.canPromptInstall ? (
+          <>
+            <p className="text-sm text-ink-muted">Instale para abrir direto da tela inicial, como um app nativo.</p>
+            <button
+              type="button"
+              onClick={() => install.promptInstall()}
+              className="self-start rounded-md bg-brand-500 px-4 py-2 text-sm font-medium text-on-brand"
+            >
+              Instalar app
+            </button>
+          </>
+        ) : install.isIos ? (
+          <p className="text-sm text-ink-muted">
+            No Safari, toque em <strong>Compartilhar</strong> e depois em{' '}
+            <strong>Adicionar à Tela de Início</strong>.
+          </p>
+        ) : (
+          <p className="text-sm text-ink-muted">
+            No menu do navegador, procure por <strong>Instalar app</strong> ou{' '}
+            <strong>Adicionar à tela inicial</strong>.
+          </p>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface-200 p-5 shadow-sm">
+        <h2 className="text-sm font-semibold">Notificações</h2>
+        {!push.supported ? (
+          <p className="text-sm text-ink-muted">Este navegador não suporta notificações push.</p>
+        ) : push.subscribed ? (
+          <p className="text-sm text-ink-muted">Notificações ativadas neste dispositivo.</p>
+        ) : (
+          <>
+            <p className="text-sm text-ink-muted">Receba lembretes de tarefas atrasadas ou para hoje.</p>
+            <button
+              type="button"
+              onClick={() => push.subscribe()}
+              className="self-start rounded-md bg-brand-500 px-4 py-2 text-sm font-medium text-on-brand"
+            >
+              Ativar notificações
+            </button>
+          </>
+        )}
+      </div>
+
+      <button
+        type="button"
+        onClick={() => supabase.auth.signOut()}
+        className="rounded-md border border-border px-4 py-2 text-sm font-medium text-ink"
+      >
+        Sair
+      </button>
+    </div>
+  )
+}

@@ -24,12 +24,12 @@ export function CreateHousePage({ createHouse }: CreateHousePageProps) {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
-      <div className="w-full max-w-sm rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-        <h1 className="mb-1 text-xl font-semibold text-gray-900">Criar sua casa</h1>
-        <p className="mb-6 text-sm text-gray-500">
-          Dê um nome para a casa e como você quer ser chamado por lá.
-        </p>
+    <div className="flex min-h-[70vh] items-center justify-center px-2">
+      <div className="w-full max-w-sm rounded-2xl border border-border bg-surface-200 p-6 shadow-sm">
+        <h1 className="mb-1 text-xl" style={{ fontFamily: 'var(--font-sans)', fontWeight: 650 }}>
+          Criar sua casa
+        </h1>
+        <p className="mb-6 text-sm text-ink-muted">Dê um nome para a casa e como você quer ser chamado por lá.</p>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           <input
@@ -37,22 +37,22 @@ export function CreateHousePage({ createHouse }: CreateHousePageProps) {
             placeholder="Nome da casa (ex: Apê da família)"
             value={houseName}
             onChange={(event) => setHouseName(event.target.value)}
-            className="rounded-md border border-gray-300 px-3 py-2 text-sm outline-violet-500"
+            className="rounded-md border border-border px-3 py-2 text-sm outline-border-strong"
           />
           <input
             required
             placeholder="Seu nome"
             value={displayName}
             onChange={(event) => setDisplayName(event.target.value)}
-            className="rounded-md border border-gray-300 px-3 py-2 text-sm outline-violet-500"
+            className="rounded-md border border-border px-3 py-2 text-sm outline-border-strong"
           />
 
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <p className="text-sm text-negative-500">{error}</p>}
 
           <button
             type="submit"
             disabled={loading}
-            className="mt-2 rounded-md bg-violet-600 px-3 py-2 text-sm font-medium text-white hover:bg-violet-700 disabled:opacity-60"
+            className="mt-2 rounded-md bg-brand-500 px-3 py-2 text-sm font-semibold text-on-brand disabled:opacity-60"
           >
             {loading ? 'Criando...' : 'Criar casa'}
           </button>
