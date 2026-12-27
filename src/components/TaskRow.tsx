@@ -19,7 +19,15 @@ function CheckIcon() {
   )
 }
 
-export function TaskRow({ task, onToggle }: { task: TaskWithRelations; onToggle: (status: 'pending' | 'done') => void }) {
+export function TaskRow({
+  task,
+  onToggle,
+  onEdit,
+}: {
+  task: TaskWithRelations
+  onToggle: (status: 'pending' | 'done') => void
+  onEdit?: (task: TaskWithRelations) => void
+}) {
   const done = task.status === 'done'
   return (
     <div className="flex items-center gap-3 border-b border-border py-3 last:border-b-0">
@@ -33,13 +41,17 @@ export function TaskRow({ task, onToggle }: { task: TaskWithRelations; onToggle:
       >
         {done && <CheckIcon />}
       </button>
-      <div className="min-w-0 flex-1">
+      <button
+        type="button"
+        onClick={() => onEdit?.(task)}
+        className="flex min-w-0 flex-1 flex-col items-start text-left"
+      >
         <p className={`text-sm ${done ? 'text-ink-muted line-through' : 'text-ink'}`}>{task.title}</p>
         <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
           <span>{formatDate(task.due_date)}</span>
           {task.recurrence_rule && <span className="text-brand-500">↻ {recurrenceLabel[task.recurrence_rule.frequency]}</span>}
         </div>
-      </div>
+      </button>
       {task.category && (
         <span
           className="shrink-0 rounded-full px-2 py-0.5 text-xs font-medium uppercase tracking-wide"
@@ -64,10 +76,12 @@ export function TaskSection({
   label,
   tasks,
   onToggle,
+  onEdit,
 }: {
   label: string
   tasks: TaskWithRelations[]
   onToggle: (id: string, status: 'pending' | 'done') => void
+  onEdit?: (task: TaskWithRelations) => void
 }) {
   if (tasks.length === 0) return null
   return (
@@ -75,7 +89,7 @@ export function TaskSection({
       <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">{label}</p>
       <div className="rounded-2xl border border-border bg-surface-200 px-4 shadow-sm">
         {tasks.map((task) => (
-          <TaskRow key={task.id} task={task} onToggle={(status) => onToggle(task.id, status)} />
+          <TaskRow key={task.id} task={task} onToggle={(status) => onToggle(task.id, status)} onEdit={onEdit} />
         ))}
       </div>
     </div>

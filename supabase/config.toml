@@ -16,3 +16,6 @@ verify_jwt = false
 
 [functions.delete-account]
 verify_jwt = false
+
+[functions.test-push]
+verify_jwt = false

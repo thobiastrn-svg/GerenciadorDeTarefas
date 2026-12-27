@@ -1,6 +1,7 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useEffect, useState } from 'react'
 
 import type { Category } from '../hooks/useCategories'
+import type { TaskWithRelations } from '../hooks/useTasks'
 import type { HouseMember } from '../hooks/useMembers'
 
 interface AddTaskSheetProps {
@@ -8,6 +9,7 @@ interface AddTaskSheetProps {
   onClose: () => void
   categories: Category[]
   members: HouseMember[]
+  task?: TaskWithRelations | null
   createTask: (input: {
     title: string
     dueDate: string
@@ -15,6 +17,18 @@ interface AddTaskSheetProps {
     assignedTo: string | null
     recurrence: 'none' | 'daily' | 'weekly' | 'monthly'
   }) => Promise<void>
+  updateTask?: (
+    taskId: string,
+    input: {
+      title: string
+      dueDate: string
+      categoryId: string | null
+      assignedTo: string | null
+      recurrence: 'none' | 'daily' | 'weekly' | 'monthly'
+      currentRecurrenceRuleId: string | null
+    },
+  ) => Promise<void>
+  deleteTask?: (taskId: string, recurrenceRuleId: string | null) => Promise<void>
 }
 
 const recurrenceOptions: { id: 'none' | 'daily' | 'weekly' | 'monthly'; label: string }[] = [
@@ -24,7 +38,14 @@ const recurrenceOptions: { id: 'none' | 'daily' | 'weekly' | 'monthly'; label: s
   { id: 'monthly', label: 'Mensal' },
 ]
 
-export function AddTaskSheet({ open, onClose, categories, members, createTask }: AddTaskSheetProps) {
+function addDays(dateStr: string, days: number) {
+  const date = new Date(`${dateStr}T00:00:00`)
+  date.setDate(date.getDate() + days)
+  return date.toISOString().slice(0, 10)
+}
+
+export function AddTaskSheet({ open, onClose, categories, members, task, createTask, updateTask, deleteTask }: AddTaskSheetProps) {
+  const isEditing = !!task
   const [title, setTitle] = useState('')
   const [dueDate, setDueDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [categoryId, setCategoryId] = useState<string | null>(null)
@@ -32,6 +53,26 @@ export function AddTaskSheet({ open, onClose, categories, members, createTask }:
   const [recurrence, setRecurrence] = useState<'none' | 'daily' | 'weekly' | 'monthly'>('none')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+
+  useEffect(() => {
+    if (!open) return
+    if (task) {
+      setTitle(task.title)
+      setDueDate(task.due_date)
+      setCategoryId(task.category?.id ?? null)
+      setAssignedTo(task.assignee?.id ?? null)
+      setRecurrence(task.recurrence_rule?.frequency ?? 'none')
+    } else {
+      setTitle('')
+      setDueDate(new Date().toISOString().slice(0, 10))
+      setCategoryId(null)
+      setAssignedTo(null)
+      setRecurrence('none')
+    }
+    setError(null)
+    setConfirmingDelete(false)
+  }, [open, task])
 
   if (!open) return null
 
@@ -40,15 +81,35 @@ export function AddTaskSheet({ open, onClose, categories, members, createTask }:
     setError(null)
     setSubmitting(true)
     try {
-      await createTask({ title, dueDate, categoryId, assignedTo, recurrence })
-      setTitle('')
-      setCategoryId(null)
-      setAssignedTo(null)
-      setRecurrence('none')
+      if (task && updateTask) {
+        await updateTask(task.id, {
+          title,
+          dueDate,
+          categoryId,
+          assignedTo,
+          recurrence,
+          currentRecurrenceRuleId: task.recurrence_rule_id,
+        })
+      } else {
+        await createTask({ title, dueDate, categoryId, assignedTo, recurrence })
+      }
       onClose()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao criar tarefa')
+      setError(err instanceof Error ? err.message : 'Erro ao salvar tarefa')
     } finally {
+      setSubmitting(false)
+    }
+  }
+
+  async function handleDelete() {
+    if (!task || !deleteTask) return
+    setSubmitting(true)
+    setError(null)
+    try {
+      await deleteTask(task.id, task.recurrence_rule_id)
+      onClose()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao excluir tarefa')
       setSubmitting(false)
     }
   }
@@ -60,7 +121,7 @@ export function AddTaskSheet({ open, onClose, categories, members, createTask }:
         onClick={(event) => event.stopPropagation()}
       >
         <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Nova tarefa</h2>
+          <h2 className="text-lg font-semibold">{isEditing ? 'Editar tarefa' : 'Nova tarefa'}</h2>
           <button type="button" onClick={onClose} aria-label="Fechar" className="text-ink-muted">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -94,6 +155,24 @@ export function AddTaskSheet({ open, onClose, categories, members, createTask }:
               onChange={(event) => setDueDate(event.target.value)}
               className="rounded-md border border-border bg-surface-200 px-3 py-2 text-sm outline-border-strong"
             />
+            {isEditing && (
+              <div className="mt-1 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDueDate(addDays(new Date().toISOString().slice(0, 10), 1))}
+                  className="rounded-full border border-border px-3 py-1 text-xs text-ink-muted"
+                >
+                  Adiar p/ amanhã
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDueDate(addDays(dueDate, 7))}
+                  className="rounded-full border border-border px-3 py-1 text-xs text-ink-muted"
+                >
+                  Adiar 1 semana
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-col gap-1">
@@ -170,8 +249,43 @@ export function AddTaskSheet({ open, onClose, categories, members, createTask }:
             disabled={submitting}
             className="rounded-md bg-brand-500 py-3 text-sm font-semibold text-on-brand disabled:opacity-60"
           >
-            {submitting ? 'Adicionando...' : 'Adicionar tarefa'}
+            {submitting ? 'Salvando...' : isEditing ? 'Salvar alterações' : 'Adicionar tarefa'}
           </button>
+
+          {isEditing && deleteTask && (
+            <div>
+              {!confirmingDelete ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmingDelete(true)}
+                  className="w-full py-1 text-center text-sm text-negative-500"
+                >
+                  Excluir tarefa
+                </button>
+              ) : (
+                <div className="flex flex-col gap-2 rounded-md border border-negative-500/30 p-3">
+                  <p className="text-sm text-ink-muted">Excluir esta tarefa definitivamente?</p>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmingDelete(false)}
+                      className="flex-1 rounded-md border border-border py-2 text-sm"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={handleDelete}
+                      className="flex-1 rounded-md bg-negative-500 py-2 text-sm font-semibold text-on-brand disabled:opacity-60"
+                    >
+                      Excluir
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </form>
       </div>
     </div>

@@ -1,10 +1,11 @@
 import { type ReactNode, useState } from 'react'
 
+import { AddTaskSheet } from '../components/AddTaskSheet'
 import { TaskRow } from '../components/TaskRow'
 import { useCategories } from '../hooks/useCategories'
 import { useHouse } from '../hooks/useHouse'
 import { useMembers } from '../hooks/useMembers'
-import { useTasks } from '../hooks/useTasks'
+import { useTasks, type TaskWithRelations } from '../hooks/useTasks'
 
 type StatusFilter = 'all' | 'pending' | 'done'
 
@@ -24,13 +25,14 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
 
 export function AllTasksPage() {
   const { houseId } = useHouse()
-  const { tasks, loading, toggleTaskStatus } = useTasks(houseId)
+  const { tasks, loading, createTask, toggleTaskStatus, updateTask, deleteTask } = useTasks(houseId)
   const { categories } = useCategories(houseId)
   const { members } = useMembers(houseId)
 
   const [status, setStatus] = useState<StatusFilter>('pending')
   const [categoryId, setCategoryId] = useState<string | null>(null)
   const [assigneeId, setAssigneeId] = useState<string | null>(null)
+  const [editingTask, setEditingTask] = useState<TaskWithRelations | null>(null)
 
   const filtered = tasks
     .filter((t) => status === 'all' || t.status === status)
@@ -90,10 +92,26 @@ export function AllTasksPage() {
       {filtered.length > 0 && (
         <div className="rounded-2xl border border-border bg-surface-200 px-4 shadow-sm">
           {filtered.map((task) => (
-            <TaskRow key={task.id} task={task} onToggle={(newStatus) => toggleTaskStatus(task.id, newStatus)} />
+            <TaskRow
+              key={task.id}
+              task={task}
+              onToggle={(newStatus) => toggleTaskStatus(task.id, newStatus)}
+              onEdit={setEditingTask}
+            />
           ))}
         </div>
       )}
+
+      <AddTaskSheet
+        open={!!editingTask}
+        onClose={() => setEditingTask(null)}
+        categories={categories}
+        members={members}
+        task={editingTask}
+        createTask={createTask}
+        updateTask={updateTask}
+        deleteTask={deleteTask}
+      />
     </div>
   )
 }

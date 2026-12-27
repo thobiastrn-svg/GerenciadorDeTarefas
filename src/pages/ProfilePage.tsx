@@ -12,6 +12,8 @@ export function ProfilePage() {
   const install = useInstallPrompt()
   const push = usePushNotifications(member?.id ?? null)
   const [copied, setCopied] = useState(false)
+  const [testingPush, setTestingPush] = useState(false)
+  const [testPushResult, setTestPushResult] = useState<string | null>(null)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [deleteConfirmText, setDeleteConfirmText] = useState('')
   const [deleting, setDeleting] = useState(false)
@@ -68,6 +70,28 @@ export function ProfilePage() {
       return
     }
     await supabase.auth.signOut()
+  }
+
+  async function sendTestPush() {
+    setTestingPush(true)
+    setTestPushResult(null)
+    const { data: sessionData } = await supabase.auth.getSession()
+    const accessToken = sessionData.session?.access_token
+    if (!accessToken) {
+      setTestPushResult('Sua sessão expirou. Recarregue a página e tente de novo.')
+      setTestingPush(false)
+      return
+    }
+    const { data, error } = await supabase.functions.invoke('test-push', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    })
+    if (error || !data || data.sent === 0) {
+      setTestPushResult('Não chegou nenhuma notificação. Confira se seu navegador/sistema permite notificações para este site.')
+    } else {
+      setTestPushResult('Notificação enviada! Se não aparecer em alguns segundos, confira as permissões de notificação do navegador/sistema.')
+    }
+    setTestingPush(false)
   }
 
   return (
@@ -148,7 +172,18 @@ export function ProfilePage() {
         {!push.supported ? (
           <p className="text-sm text-ink-muted">Este navegador não suporta notificações push.</p>
         ) : push.subscribed ? (
-          <p className="text-sm text-ink-muted">Notificações ativadas neste dispositivo.</p>
+          <>
+            <p className="text-sm text-ink-muted">Notificações ativadas neste dispositivo.</p>
+            <button
+              type="button"
+              disabled={testingPush}
+              onClick={sendTestPush}
+              className="self-start rounded-md border border-border px-4 py-2 text-sm font-medium text-ink disabled:opacity-60"
+            >
+              {testingPush ? 'Enviando...' : 'Enviar notificação de teste'}
+            </button>
+            {testPushResult && <p className="text-xs text-ink-muted">{testPushResult}</p>}
+          </>
         ) : (
           <>
             <p className="text-sm text-ink-muted">Receba lembretes de tarefas atrasadas ou para hoje.</p>

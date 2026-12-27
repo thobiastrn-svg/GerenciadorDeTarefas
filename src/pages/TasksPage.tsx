@@ -7,7 +7,7 @@ import { useCategories } from '../hooks/useCategories'
 import { useHouse } from '../hooks/useHouse'
 import { useMembers } from '../hooks/useMembers'
 import { usePushNotifications } from '../hooks/usePushNotifications'
-import { useTasks } from '../hooks/useTasks'
+import { useTasks, type TaskWithRelations } from '../hooks/useTasks'
 import { CreateHousePage } from './CreateHousePage'
 
 function today() {
@@ -16,16 +16,18 @@ function today() {
 
 export function TasksPage() {
   const { member, houseId, loading: houseLoading, createHouse, joinHouse } = useHouse()
-  const { tasks, loading: tasksLoading, createTask, toggleTaskStatus } = useTasks(houseId)
+  const { tasks, loading: tasksLoading, createTask, toggleTaskStatus, updateTask, deleteTask } = useTasks(houseId)
   const { categories } = useCategories(houseId)
   const { members } = useMembers(houseId)
   const push = usePushNotifications(member?.id ?? null)
   const [searchParams, setSearchParams] = useSearchParams()
   const [notifDismissed, setNotifDismissed] = useState(false)
+  const [editingTask, setEditingTask] = useState<TaskWithRelations | null>(null)
 
   const addOpen = searchParams.get('add') === '1'
   function closeAdd() {
     setSearchParams({}, { replace: true })
+    setEditingTask(null)
   }
 
   if (houseLoading) {
@@ -106,11 +108,20 @@ export function TasksPage() {
         <p className="text-ink-muted">Nenhuma tarefa ainda. Toque em + para adicionar.</p>
       )}
 
-      <TaskSection label="Atrasadas" tasks={overdueTasks} onToggle={toggleTaskStatus} />
-      <TaskSection label="Hoje" tasks={todayTasks} onToggle={toggleTaskStatus} />
-      <TaskSection label="Próximas" tasks={upcomingTasks} onToggle={toggleTaskStatus} />
+      <TaskSection label="Atrasadas" tasks={overdueTasks} onToggle={toggleTaskStatus} onEdit={setEditingTask} />
+      <TaskSection label="Hoje" tasks={todayTasks} onToggle={toggleTaskStatus} onEdit={setEditingTask} />
+      <TaskSection label="Próximas" tasks={upcomingTasks} onToggle={toggleTaskStatus} onEdit={setEditingTask} />
 
-      <AddTaskSheet open={addOpen} onClose={closeAdd} categories={categories} members={members} createTask={createTask} />
+      <AddTaskSheet
+        open={addOpen || !!editingTask}
+        onClose={closeAdd}
+        categories={categories}
+        members={members}
+        task={editingTask}
+        createTask={createTask}
+        updateTask={updateTask}
+        deleteTask={deleteTask}
+      />
     </div>
   )
 }
