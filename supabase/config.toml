@@ -13,3 +13,6 @@ port = 54323
 
 [functions.task-reminder]
 verify_jwt = false
+
+[functions.delete-account]
+verify_jwt = false

@@ -7,14 +7,27 @@
 //   - Por fim, a conta de autenticação é apagada.
 //
 // Precisa do cabeçalho Authorization com o JWT do próprio usuário.
+// verify_jwt=false (ver config.toml): o preflight CORS (OPTIONS) do
+// navegador não envia Authorization, então a verificação é feita aqui
+// dentro em vez de na borda, senão o preflight cai com 401.
 // SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY já são injetados automaticamente.
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders })
+  }
+
   const authHeader = req.headers.get('Authorization')
   if (!authHeader) {
-    return new Response('Unauthorized', { status: 401 })
+    return new Response('Unauthorized', { status: 401, headers: corsHeaders })
   }
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!
@@ -30,7 +43,7 @@ Deno.serve(async (req) => {
   } = await callerClient.auth.getUser()
 
   if (userError || !user) {
-    return new Response('Unauthorized', { status: 401 })
+    return new Response('Unauthorized', { status: 401, headers: corsHeaders })
   }
 
   const admin = createClient(supabaseUrl, serviceRoleKey)
@@ -41,7 +54,7 @@ Deno.serve(async (req) => {
     .eq('user_id', user.id)
 
   if (membershipsError) {
-    return new Response(membershipsError.message, { status: 500 })
+    return new Response(membershipsError.message, { status: 500, headers: corsHeaders })
   }
 
   for (const { house_id } of memberships ?? []) {
@@ -60,11 +73,10 @@ Deno.serve(async (req) => {
   // casa tinha outros moradores) é removido em cascata por user_id.
   const { error: deleteUserError } = await admin.auth.admin.deleteUser(user.id)
   if (deleteUserError) {
-    return new Response(deleteUserError.message, { status: 500 })
+    return new Response(deleteUserError.message, { status: 500, headers: corsHeaders })
   }
 
   return new Response(JSON.stringify({ ok: true }), {
-    headers: { 'Content-Type': 'application/json' },
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   })
 })
-
