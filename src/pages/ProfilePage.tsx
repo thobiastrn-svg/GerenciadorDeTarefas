@@ -8,7 +8,7 @@ import { supabase } from '../lib/supabase'
 
 export function ProfilePage() {
   const { user } = useAuth()
-  const { member, houseName, inviteCode, notificationHour, updateNotificationHour } = useHouse()
+  const { member, houseName, inviteCode, notificationHour, updateNotificationHour, leaveHouse } = useHouse()
   const install = useInstallPrompt()
   const push = usePushNotifications(member?.id ?? null)
   const [copied, setCopied] = useState(false)
@@ -19,6 +19,9 @@ export function ProfilePage() {
   const [deleteConfirmText, setDeleteConfirmText] = useState('')
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false)
+  const [leaving, setLeaving] = useState(false)
+  const [leaveError, setLeaveError] = useState<string | null>(null)
 
   const inviteLink = inviteCode ? `${window.location.origin}${import.meta.env.BASE_URL}entrar/${inviteCode}` : null
 
@@ -144,6 +147,55 @@ export function ProfilePage() {
         <p className="text-xs text-ink-muted">
           Quem abrir o link entra direto na família (criando conta se ainda não tiver).
         </p>
+
+        {!showLeaveConfirm ? (
+          <button
+            type="button"
+            onClick={() => setShowLeaveConfirm(true)}
+            className="self-start text-sm font-medium text-negative-500"
+          >
+            Sair desta família
+          </button>
+        ) : (
+          <div className="flex flex-col gap-3 rounded-md border border-negative-500/30 p-3">
+            <p className="text-sm text-ink-muted">
+              Você deixa de ver as tarefas e os moradores de "{houseName}". Sua conta continua ativa e você pode criar
+              ou entrar em outra família depois.
+            </p>
+            {leaveError && <p className="text-sm text-negative-500">{leaveError}</p>}
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowLeaveConfirm(false)
+                  setLeaveError(null)
+                }}
+                className="flex-1 rounded-md border border-border py-2 text-sm"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={leaving}
+                onClick={async () => {
+                  setLeaving(true)
+                  setLeaveError(null)
+                  try {
+                    await leaveHouse()
+                    setShowLeaveConfirm(false)
+                  } catch (err) {
+                    setLeaveError(err instanceof Error ? err.message : 'Erro ao sair da família')
+                  } finally {
+                    setLeaving(false)
+                  }
+                }}
+                className="flex-1 rounded-md bg-negative-500 py-2 text-sm font-semibold text-on-brand disabled:opacity-60"
+              >
+                {leaving ? 'Saindo...' : 'Sair'}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface-200 p-5 shadow-sm">

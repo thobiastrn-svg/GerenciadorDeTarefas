@@ -13,6 +13,7 @@ export interface TaskWithRelations {
   category: { id: string; name: string; color: string } | null
   assignee: { id: string; display_name: string } | null
   recurrence_rule: { frequency: RecurrenceFrequency } | null
+  completion: { completed_by_name: string; completed_at: string } | null
 }
 
 export function useTasks(houseId: string | null) {
@@ -35,7 +36,31 @@ export function useTasks(houseId: string | null) {
       .eq('house_id', houseId)
       .order('due_date', { ascending: true })
 
-    setTasks((data as unknown as TaskWithRelations[]) ?? [])
+    const tasksData = (data as unknown as Omit<TaskWithRelations, 'completion'>[]) ?? []
+
+    const doneIds = tasksData.filter((t) => t.status === 'done').map((t) => t.id)
+    const completionsById = new Map<string, { completed_by_name: string; completed_at: string }>()
+    if (doneIds.length > 0) {
+      const { data: completions } = await supabase
+        .from('task_completions')
+        .select('task_id, completed_at, member:members!task_completions_completed_by_fkey(display_name)')
+        .in('task_id', doneIds)
+        .order('completed_at', { ascending: false })
+
+      for (const row of (completions as unknown as {
+        task_id: string
+        completed_at: string
+        member: { display_name: string } | null
+      }[]) ?? []) {
+        // Mais de uma conclusão pode existir se a tarefa foi reaberta e
+        // concluída de novo; com order desc, a primeira vista é a mais recente.
+        if (!completionsById.has(row.task_id) && row.member) {
+          completionsById.set(row.task_id, { completed_by_name: row.member.display_name, completed_at: row.completed_at })
+        }
+      }
+    }
+
+    setTasks(tasksData.map((task) => ({ ...task, completion: completionsById.get(task.id) ?? null })))
     setLoading(false)
   }, [houseId])
 
@@ -45,6 +70,7 @@ export function useTasks(houseId: string | null) {
 
   async function createTask(input: {
     title: string
+    description: string | null
     dueDate: string
     categoryId: string | null
     assignedTo: string | null
@@ -70,6 +96,7 @@ export function useTasks(houseId: string | null) {
     const { error } = await supabase.from('tasks').insert({
       house_id: houseId,
       title: input.title,
+      description: input.description,
       due_date: input.dueDate,
       category_id: input.categoryId,
       assigned_to: input.assignedTo,
@@ -89,6 +116,7 @@ export function useTasks(houseId: string | null) {
     taskId: string,
     input: {
       title: string
+      description: string | null
       dueDate: string
       categoryId: string | null
       assignedTo: string | null
@@ -125,6 +153,7 @@ export function useTasks(houseId: string | null) {
       .from('tasks')
       .update({
         title: input.title,
+        description: input.description,
         due_date: input.dueDate,
         category_id: input.categoryId,
         assigned_to: input.assignedTo,

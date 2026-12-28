@@ -19,6 +19,28 @@ function CheckIcon() {
   )
 }
 
+function NoteIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M7 3h10a2 2 0 0 1 2 2v14l-4-3H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path d="M8 8h8M8 12h5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function formatCompletedAt(iso: string) {
+  const d = new Date(iso)
+  const now = new Date()
+  const time = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+  if (d.toDateString() === now.toDateString()) return time
+  return `${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} ${time}`
+}
+
 export function TaskRow({
   task,
   onToggle,
@@ -46,10 +68,18 @@ export function TaskRow({
         onClick={() => onEdit?.(task)}
         className="flex min-w-0 flex-1 flex-col items-start text-left"
       >
-        <p className={`text-sm ${done ? 'text-ink-muted line-through' : 'text-ink'}`}>{task.title}</p>
+        <p className={`flex items-center gap-1 text-sm ${done ? 'text-ink-muted line-through' : 'text-ink'}`}>
+          {task.title}
+          {task.description && <NoteIcon />}
+        </p>
         <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
           <span>{formatDate(task.due_date)}</span>
           {task.recurrence_rule && <span className="text-brand-500">↻ {recurrenceLabel[task.recurrence_rule.frequency]}</span>}
+          {done && task.completion && (
+            <span>
+              concluída por {task.completion.completed_by_name} às {formatCompletedAt(task.completion.completed_at)}
+            </span>
+          )}
         </div>
       </button>
       {task.category && (

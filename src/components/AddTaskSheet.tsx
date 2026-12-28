@@ -13,6 +13,7 @@ interface AddTaskSheetProps {
   task?: TaskWithRelations | null
   createTask: (input: {
     title: string
+    description: string | null
     dueDate: string
     categoryId: string | null
     assignedTo: string | null
@@ -22,6 +23,7 @@ interface AddTaskSheetProps {
     taskId: string,
     input: {
       title: string
+      description: string | null
       dueDate: string
       categoryId: string | null
       assignedTo: string | null
@@ -51,6 +53,7 @@ function addDays(dateStr: string, days: number) {
 export function AddTaskSheet({ open, onClose, categories, members, task, createTask, updateTask, deleteTask }: AddTaskSheetProps) {
   const isEditing = !!task
   const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
   const [dueDate, setDueDate] = useState(() => todayLocal())
   const [categoryId, setCategoryId] = useState<string | null>(null)
   const [assignedTo, setAssignedTo] = useState<string | null>(null)
@@ -63,12 +66,14 @@ export function AddTaskSheet({ open, onClose, categories, members, task, createT
     if (!open) return
     if (task) {
       setTitle(task.title)
+      setDescription(task.description ?? '')
       setDueDate(task.due_date)
       setCategoryId(task.category?.id ?? null)
       setAssignedTo(task.assignee?.id ?? null)
       setRecurrence(task.recurrence_rule?.frequency ?? 'none')
     } else {
       setTitle('')
+      setDescription('')
       setDueDate(todayLocal())
       setCategoryId(null)
       setAssignedTo(null)
@@ -85,9 +90,11 @@ export function AddTaskSheet({ open, onClose, categories, members, task, createT
     setError(null)
     setSubmitting(true)
     try {
+      const trimmedDescription = description.trim() || null
       if (task && updateTask) {
         await updateTask(task.id, {
           title,
+          description: trimmedDescription,
           dueDate,
           categoryId,
           assignedTo,
@@ -95,7 +102,7 @@ export function AddTaskSheet({ open, onClose, categories, members, task, createT
           currentRecurrenceRuleId: task.recurrence_rule_id,
         })
       } else {
-        await createTask({ title, dueDate, categoryId, assignedTo, recurrence })
+        await createTask({ title, description: trimmedDescription, dueDate, categoryId, assignedTo, recurrence })
       }
       onClose()
     } catch (err) {
@@ -145,6 +152,20 @@ export function AddTaskSheet({ open, onClose, categories, members, task, createT
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               className="rounded-md border border-border bg-surface-200 px-3 py-2 text-sm outline-border-strong"
+            />
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label htmlFor="task-description" className="text-sm text-ink-muted">
+              Observações (opcional)
+            </label>
+            <textarea
+              id="task-description"
+              rows={2}
+              placeholder="Ex: usar o produto verde, trocar o saco do lixo também..."
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              className="resize-none rounded-md border border-border bg-surface-200 px-3 py-2 text-sm outline-border-strong"
             />
           </div>
 

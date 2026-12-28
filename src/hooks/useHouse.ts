@@ -82,6 +82,26 @@ export function useHouse() {
     setNotificationHour(hour)
   }
 
+  async function leaveHouse() {
+    if (!member) throw new Error('Casa não definida')
+
+    const { count } = await supabase
+      .from('members')
+      .select('id', { count: 'exact', head: true })
+      .eq('house_id', member.house_id)
+
+    if ((count ?? 0) <= 1) {
+      // Único morador: apaga a casa inteira (categorias/tarefas/membros caem em cascata).
+      const { error } = await supabase.from('houses').delete().eq('id', member.house_id)
+      if (error) throw error
+    } else {
+      const { error } = await supabase.from('members').delete().eq('id', member.id)
+      if (error) throw error
+    }
+
+    await refresh()
+  }
+
   return {
     member,
     houseId: member?.house_id ?? null,
@@ -92,6 +112,7 @@ export function useHouse() {
     createHouse,
     joinHouse,
     updateNotificationHour,
+    leaveHouse,
     refresh,
   }
 }
