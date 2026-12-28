@@ -3,6 +3,7 @@ import { type FormEvent, useEffect, useState } from 'react'
 import type { Category } from '../hooks/useCategories'
 import type { TaskWithRelations } from '../hooks/useTasks'
 import type { HouseMember } from '../hooks/useMembers'
+import { todayLocal } from '../lib/date'
 
 interface AddTaskSheetProps {
   open: boolean
@@ -41,13 +42,16 @@ const recurrenceOptions: { id: 'none' | 'daily' | 'weekly' | 'monthly'; label: s
 function addDays(dateStr: string, days: number) {
   const date = new Date(`${dateStr}T00:00:00`)
   date.setDate(date.getDate() + days)
-  return date.toISOString().slice(0, 10)
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
 }
 
 export function AddTaskSheet({ open, onClose, categories, members, task, createTask, updateTask, deleteTask }: AddTaskSheetProps) {
   const isEditing = !!task
   const [title, setTitle] = useState('')
-  const [dueDate, setDueDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [dueDate, setDueDate] = useState(() => todayLocal())
   const [categoryId, setCategoryId] = useState<string | null>(null)
   const [assignedTo, setAssignedTo] = useState<string | null>(null)
   const [recurrence, setRecurrence] = useState<'none' | 'daily' | 'weekly' | 'monthly'>('none')
@@ -65,7 +69,7 @@ export function AddTaskSheet({ open, onClose, categories, members, task, createT
       setRecurrence(task.recurrence_rule?.frequency ?? 'none')
     } else {
       setTitle('')
-      setDueDate(new Date().toISOString().slice(0, 10))
+      setDueDate(todayLocal())
       setCategoryId(null)
       setAssignedTo(null)
       setRecurrence('none')
@@ -159,7 +163,7 @@ export function AddTaskSheet({ open, onClose, categories, members, task, createT
               <div className="mt-1 flex gap-2">
                 <button
                   type="button"
-                  onClick={() => setDueDate(addDays(new Date().toISOString().slice(0, 10), 1))}
+                  onClick={() => setDueDate(addDays(todayLocal(), 1))}
                   className="rounded-full border border-border px-3 py-1 text-xs text-ink-muted"
                 >
                   Adiar p/ amanhã

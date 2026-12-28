@@ -85,7 +85,9 @@ Deno.serve(async (req) => {
   // Usa o mesmo formato de mensagem do lembrete real (task-reminder): se o
   // morador tiver uma tarefa pendente atrasada/pra hoje, o teste mostra
   // exatamente como aquela notificação chegaria.
-  const today = new Date().toISOString().slice(0, 10)
+  // "Hoje" em horário de Brasília (UTC-3, sem horário de verão desde 2019),
+  // não em UTC — senão à noite já contaria como o dia seguinte.
+  const today = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10)
   const { data: dueTask } = await admin
     .from('tasks')
     .select('title, due_date')

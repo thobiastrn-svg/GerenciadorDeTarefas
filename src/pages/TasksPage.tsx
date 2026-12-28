@@ -8,11 +8,8 @@ import { useHouse } from '../hooks/useHouse'
 import { useMembers } from '../hooks/useMembers'
 import { usePushNotifications } from '../hooks/usePushNotifications'
 import { useTasks, type TaskWithRelations } from '../hooks/useTasks'
+import { todayLocal } from '../lib/date'
 import { CreateHousePage } from './CreateHousePage'
-
-function today() {
-  return new Date().toISOString().slice(0, 10)
-}
 
 export function TasksPage() {
   const { member, houseId, loading: houseLoading, createHouse, joinHouse } = useHouse()
@@ -38,7 +35,7 @@ export function TasksPage() {
     return <CreateHousePage createHouse={createHouse} joinHouse={joinHouse} />
   }
 
-  const todayStr = today()
+  const todayStr = todayLocal()
   const overdueTasks = tasks.filter((t) => t.status === 'pending' && t.due_date < todayStr)
   const todayTasks = tasks.filter((t) => t.due_date === todayStr)
   const upcomingTasks = tasks.filter((t) => t.status === 'pending' && t.due_date > todayStr)
